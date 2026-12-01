@@ -8,7 +8,7 @@ type TopicApiResult<T> =
       data: T;
     }
   | {
-      status: 429 | 500;
+      status: 403 | 429 | 500;
       data: ErrorResponse;
     };
 

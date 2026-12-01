@@ -33,6 +33,7 @@ const collectedSubject: SlimSubject = {
   info: '',
   metaTags: [],
   rating: { rank: 100, total: 10, count: [3], score: 8 },
+  series: false,
   locked: false,
   nsfw: false,
   interest: { id: 1, rate: 8, type: CollectionType.Collect, comment: '', tags: [], updatedAt: 0 },
