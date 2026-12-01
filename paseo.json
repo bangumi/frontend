@@ -1,0 +1,5 @@
+{
+  "worktree": {
+    "setup": "NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://192.268.2.18:7890 mise x -- pnpm i --frozen-lockfile"
+  }
+}

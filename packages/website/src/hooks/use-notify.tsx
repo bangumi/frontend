@@ -1,11 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import React, { useEffect, useState } from 'react';
-import type { Socket } from 'socket.io-client';
-import { io } from 'socket.io-client';
 
 import { useUser } from '@bangumi/website/hooks/use-user.tsx';
-
-let socket: Socket | null;
 
 interface NoticeContextType {
   noticeCount: number;
@@ -21,33 +17,21 @@ export const NoticeProvider: React.FC<PropsWithChildren> = ({ children }) => {
     if (!user) {
       return;
     }
-    if (!socket) {
-      socket = io(location.host, {
-        path: '/p1/socket-io/',
-        reconnection: true,
-        reconnectionDelay: 5000,
-        reconnectionDelayMax: 10000,
-        transports: ['websocket'],
-      });
 
-      socket.on('notify', (event: string) => {
-        const { count } = JSON.parse(event) as { count: number };
-        setNoticeCount(count);
-      });
+    const source = new EventSource('/p1/notify/events');
 
-      socket.on('connect_error', () => {
-        // fallback to polling in netlify env
-        if (socket) {
-          socket.io.opts.transports = ['polling', 'websocket'];
-        }
-      });
-    }
+    const onNotify = (event: MessageEvent<string>) => {
+      const { count } = JSON.parse(event.data) as { count: number };
+      setNoticeCount(count);
+    };
+
+    source.addEventListener('notify', onNotify);
 
     return () => {
-      socket?.disconnect();
-      socket = null;
+      source.removeEventListener('notify', onNotify);
+      source.close();
     };
-  }, [user, setNoticeCount]);
+  }, [user]);
 
   const value: NoticeContextType = {
     noticeCount,
