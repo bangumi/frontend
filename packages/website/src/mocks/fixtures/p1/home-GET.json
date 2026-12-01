@@ -338,6 +338,7 @@
           "grid": "https://lain.bgm.tv/pic/cover/g/00/00/12.jpg"
         },
         "info": "",
+        "series": false,
         "locked": false,
         "metaTags": [],
         "nsfw": false,
@@ -367,6 +368,7 @@
             "grid": "https://lain.bgm.tv/pic/cover/g/00/00/01.jpg"
           },
           "info": "",
+          "series": false,
           "locked": false,
           "metaTags": [],
           "nsfw": false,
@@ -395,6 +397,7 @@
             "grid": "https://lain.bgm.tv/pic/cover/g/00/00/02.jpg"
           },
           "info": "",
+          "series": false,
           "locked": false,
           "metaTags": [],
           "nsfw": false,
@@ -423,6 +426,7 @@
             "grid": "https://lain.bgm.tv/pic/cover/g/00/00/03.jpg"
           },
           "info": "",
+          "series": false,
           "locked": false,
           "metaTags": [],
           "nsfw": false,
@@ -451,6 +455,7 @@
             "grid": "https://lain.bgm.tv/pic/cover/g/00/00/04.jpg"
           },
           "info": "",
+          "series": false,
           "locked": false,
           "metaTags": [],
           "nsfw": false,
@@ -479,6 +484,7 @@
             "grid": "https://lain.bgm.tv/pic/cover/g/00/00/05.jpg"
           },
           "info": "",
+          "series": false,
           "locked": false,
           "metaTags": [],
           "nsfw": false,
@@ -507,6 +513,7 @@
             "grid": "https://lain.bgm.tv/pic/cover/g/00/00/06.jpg"
           },
           "info": "",
+          "series": false,
           "locked": false,
           "metaTags": [],
           "nsfw": false,
@@ -535,6 +542,7 @@
             "grid": "https://lain.bgm.tv/pic/cover/g/00/00/07.jpg"
           },
           "info": "",
+          "series": false,
           "locked": false,
           "metaTags": [],
           "nsfw": false,

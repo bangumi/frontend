@@ -59,45 +59,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/p1/subjects/-/comments/{commentID}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /** 编辑条目的吐槽 */
-    put: operations['updateSubjectComment'];
-    post?: never;
-    /**
-     * 删除条目的吐槽
-     * @description 删除吐槽会清空吐槽内容并保留收藏记录
-     */
-    delete: operations['deleteSubjectComment'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/p1/subjects/-/comments/{commentID}/like': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    /** 给条目的吐槽点赞 */
-    put: operations['likeSubjectComment'];
-    post?: never;
-    /** 取消条目的吐槽点赞 */
-    delete: operations['unlikeSubjectComment'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/p1/turnstile': {
     parameters: {
       query?: never;
@@ -112,6 +73,26 @@ export interface paths {
     get: operations['getTurnstileToken'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/p1/blogs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 发布日志
+     * @description 发布日志（type 固定为 1 日志），可携带标签、关联条目与已上传图片
+     */
+    post: operations['createBlogEntry'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1670,6 +1651,45 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/p1/subjects/-/comments/{commentID}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** 编辑条目的吐槽 */
+    put: operations['updateSubjectComment'];
+    post?: never;
+    /**
+     * 删除条目的吐槽
+     * @description 删除吐槽会清空吐槽内容并保留收藏记录
+     */
+    delete: operations['deleteSubjectComment'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/p1/subjects/-/comments/{commentID}/like': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** 给条目的吐槽点赞 */
+    put: operations['likeSubjectComment'];
+    post?: never;
+    /** 取消条目的吐槽点赞 */
+    delete: operations['unlikeSubjectComment'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/p1/subjects/{subjectID}/reviews': {
     parameters: {
       query?: never;
@@ -2889,26 +2909,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/p1/blogs': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * 发布日志
-     * @description 发布日志（type 固定为 1 日志），可携带标签、关联条目与已上传图片
-     */
-    post: operations['createBlogEntry'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2944,13 +2944,6 @@ export interface components {
      * @enum {integer}
      */
     CollectionType: 1 | 2 | 3 | 4 | 5;
-    CreateSubjectComment: {
-      /** @description 吐槽内容 */
-      comment: string;
-      type?: components['schemas']['CollectionType'];
-      /** @description 评分，0 表示删除评分 */
-      rate?: number;
-    };
     /**
      * @description 章节收藏状态
      *       - 0 = 撤消/删除
@@ -3186,6 +3179,16 @@ export interface components {
        */
       progress?: boolean;
     };
+    CreateBlog: {
+      /** @description 日志标题 */
+      title: string;
+      /** @description 日志正文（BBCode） */
+      content: string;
+      tags?: string[];
+      /** @description 公开（true）或仅好友可见（false），默认公开 */
+      public?: boolean;
+      subjectIDs?: number[];
+    };
     CreateContent: {
       content: string;
     };
@@ -3222,6 +3225,13 @@ export interface components {
       value: components['schemas']['ReportReason'];
       /** @description 举报说明（可选） */
       comment?: string;
+    };
+    CreateSubjectComment: {
+      /** @description 吐槽内容 */
+      comment: string;
+      type?: components['schemas']['CollectionType'];
+      /** @description 评分，0 表示删除评分 */
+      rate?: number;
     };
     CreateTopic: {
       title: string;
@@ -3378,6 +3388,16 @@ export interface components {
       type?: components['schemas']['EpisodeCollectionStatus'];
       /** @description 是否批量更新(看到当前章节), 批量更新时 type 无效 */
       batch?: boolean;
+    };
+    UpdateBlog: {
+      /** @description 日志标题 */
+      title?: string;
+      /** @description 日志正文（BBCode） */
+      content?: string;
+      tags?: string[];
+      /** @description 公开（true）或仅好友可见（false） */
+      public?: boolean;
+      subjectIDs?: number[];
     };
     /** UpdateIndex */
     UpdateIndex: {
@@ -4004,6 +4024,8 @@ export interface components {
       name: string;
       nameCN: string;
       type: components['schemas']['SubjectType'];
+      platform?: components['schemas']['SubjectPlatform'];
+      series: boolean;
       images?: components['schemas']['SubjectImages'];
       info: string;
       metaTags: string[];
@@ -4584,10 +4606,10 @@ export interface components {
       interest: components['schemas']['SubjectInterest'];
       percent: number;
       todayOnAir: boolean;
-      lastUnwatchedEp: null | {
+      lastUnwatchedEp: {
         id: number;
         sort: number;
-      };
+      } | null;
       eps: components['schemas']['Episode'][];
     };
     HomeResponse: {
@@ -4818,36 +4840,6 @@ export interface components {
         nameCN: string;
       };
     }[];
-    RecentWikiChange: {
-      subject: {
-        id: number;
-        createdAt: number;
-      }[];
-      persons: {
-        id: number;
-        createdAt: number;
-      }[];
-    };
-    CreateBlog: {
-      /** @description 日志标题 */
-      title: string;
-      /** @description 日志正文（BBCode） */
-      content: string;
-      tags?: string[];
-      /** @description 公开（true）或仅好友可见（false），默认公开 */
-      public?: boolean;
-      subjectIDs?: number[];
-    };
-    UpdateBlog: {
-      /** @description 日志标题 */
-      title?: string;
-      /** @description 日志正文（BBCode） */
-      content?: string;
-      tags?: string[];
-      /** @description 公开（true）或仅好友可见（false） */
-      public?: boolean;
-      subjectIDs?: number[];
-    };
   };
   responses: never;
   parameters: never;
@@ -4964,12 +4956,15 @@ export interface operations {
       /** @description 验证码错误/账号密码不匹配 */
       401: {
         headers: {
-          /** @description remaining rate limit */
-          'X-RateLimit-Remaining'?: number;
-          /** @description total limit per 10 minutes */
-          'X-RateLimit-Limit'?: number;
-          /** @description seconds to reset rate limit */
-          'X-RateLimit-Reset'?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description 账号被要求重置密码 */
+      403: {
+        headers: {
           [name: string]: unknown;
         };
         content: {
@@ -5002,149 +4997,6 @@ export interface operations {
       };
     };
   };
-  updateSubjectComment: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        commentID: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['UpdateSubjectComment'];
-      };
-    };
-    responses: {
-      /** @description Default Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': Record<string, never>;
-        };
-      };
-      /** @description 意料之外的服务器错误 */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-    };
-  };
-  deleteSubjectComment: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        commentID: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Default Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': Record<string, never>;
-        };
-      };
-      /** @description 意料之外的服务器错误 */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-    };
-  };
-  likeSubjectComment: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        commentID: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': {
-          value: number;
-        };
-      };
-    };
-    responses: {
-      /** @description Default Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': Record<string, never>;
-        };
-      };
-      /** @description default error response type */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description 意料之外的服务器错误 */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-    };
-  };
-  unlikeSubjectComment: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        commentID: number;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Default Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': Record<string, never>;
-        };
-      };
-      /** @description 意料之外的服务器错误 */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-    };
-  };
   getTurnstileToken: {
     parameters: {
       query: {
@@ -5157,6 +5009,70 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
+      /** @description 意料之外的服务器错误 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  createBlogEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateBlog'] &
+          components['schemas']['TurnstileToken'];
+      };
+    };
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @description new blog entry id */
+            id: number;
+          };
+        };
+      };
+      /** @description default error response type */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -5225,6 +5141,15 @@ export interface operations {
       };
       /** @description default error response type */
       400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -5392,6 +5317,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -5435,6 +5369,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -5464,6 +5407,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -5885,6 +5837,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6112,6 +6073,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       404: {
         headers: {
           [name: string]: unknown;
@@ -6204,6 +6174,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -6233,6 +6212,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -6272,6 +6260,15 @@ export interface operations {
             /** @description limit+offset 为参数的请求表示总条数，page 为参数的请求表示总页数 */
             total: number;
           };
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -6316,6 +6313,15 @@ export interface operations {
           };
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -6349,6 +6355,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -6396,6 +6411,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6437,6 +6461,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -6486,6 +6519,15 @@ export interface operations {
           };
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -6515,6 +6557,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -6555,6 +6606,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -6604,6 +6664,15 @@ export interface operations {
           };
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -6633,6 +6702,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -6673,6 +6751,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -6722,6 +6809,15 @@ export interface operations {
           };
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -6751,6 +6847,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -6791,6 +6896,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -6904,6 +7018,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6950,6 +7073,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -6989,6 +7121,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -7024,6 +7165,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -7053,6 +7203,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -7125,6 +7284,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7162,6 +7330,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -7273,6 +7450,15 @@ export interface operations {
           };
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -7304,6 +7490,15 @@ export interface operations {
           'application/json': {
             blocklist: number[];
           };
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -7346,6 +7541,15 @@ export interface operations {
           'application/json': {
             blocklist: number[];
           };
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -7543,6 +7747,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -7654,6 +7867,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -7720,6 +7942,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -7749,6 +7980,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -7786,6 +8026,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -7828,6 +8077,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -7864,6 +8122,15 @@ export interface operations {
           'application/json': {
             id: number;
           };
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -7980,6 +8247,15 @@ export interface operations {
           };
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -8042,6 +8318,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -8075,6 +8360,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -8156,6 +8450,15 @@ export interface operations {
           };
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -8186,6 +8489,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -8222,6 +8534,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -8304,6 +8625,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -8347,6 +8677,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -8376,6 +8715,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -8453,6 +8801,15 @@ export interface operations {
           };
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -8486,6 +8843,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -8905,6 +9271,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -9132,6 +9507,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       404: {
         headers: {
           [name: string]: unknown;
@@ -9224,6 +9608,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -9253,6 +9646,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -9308,6 +9710,15 @@ export interface operations {
       };
       /** @description default error response type */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -10033,7 +10444,195 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description 意料之外的服务器错误 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  updateSubjectComment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        commentID: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateSubjectComment'];
+      };
+    };
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description 意料之外的服务器错误 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  deleteSubjectComment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        commentID: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description 意料之外的服务器错误 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  likeSubjectComment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        commentID: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          value: number;
+        };
+      };
+    };
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description 意料之外的服务器错误 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  unlikeSubjectComment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        commentID: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -10201,6 +10800,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -10238,6 +10846,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -10317,6 +10934,15 @@ export interface operations {
             /** @description new topic id */
             id: number;
           };
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -10436,6 +11062,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -10502,6 +11137,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -10531,6 +11175,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -10568,6 +11221,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -10610,6 +11272,15 @@ export interface operations {
           'application/json': Record<string, never>;
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -10646,6 +11317,15 @@ export interface operations {
           'application/json': {
             id: number;
           };
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description default error response type */
@@ -10760,6 +11440,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -10797,6 +11486,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -10878,6 +11576,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -10924,6 +11631,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       429: {
         headers: {
           [name: string]: unknown;
@@ -10961,6 +11677,15 @@ export interface operations {
         };
         content: {
           'application/json': Record<string, never>;
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
       /** @description 意料之外的服务器错误 */
@@ -11564,6 +12289,15 @@ export interface operations {
           };
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -11928,11 +12662,11 @@ export interface operations {
         'application/json': {
           commitMessage: string;
           expectedRevision?: {
-            name?: null | string;
-            infobox?: null | string;
-            platform?: null | number;
-            summary?: null | string;
-            metaTags?: null | string[];
+            name?: string | null;
+            infobox?: string | null;
+            platform?: number | null;
+            summary?: string | null;
+            metaTags?: string[] | null;
           };
           subject: components['schemas']['SubjectEdit'];
         };
@@ -11948,6 +12682,15 @@ export interface operations {
       };
       /** @description default error response type */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -11988,11 +12731,11 @@ export interface operations {
         'application/json': {
           commitMessage: string;
           expectedRevision?: {
-            name?: null | string;
-            infobox?: null | string;
-            platform?: null | number;
-            summary?: null | string;
-            metaTags?: null | string[];
+            name?: string | null;
+            infobox?: string | null;
+            platform?: number | null;
+            summary?: string | null;
+            metaTags?: string[] | null;
           };
           subject: {
             name?: string;
@@ -12020,6 +12763,15 @@ export interface operations {
       };
       /** @description default error response type */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -12084,6 +12836,15 @@ export interface operations {
       };
       /** @description default error response type */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -12242,6 +13003,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -12303,6 +13073,15 @@ export interface operations {
       };
       /** @description default error response type */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -12785,6 +13564,15 @@ export interface operations {
       };
       /** @description default error response type */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -13356,6 +14144,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description 意料之外的服务器错误 */
       500: {
         headers: {
@@ -13839,6 +14636,15 @@ export interface operations {
         };
       };
       /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description default error response type */
       404: {
         headers: {
           [name: string]: unknown;
@@ -13880,7 +14686,10 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['RecentWikiChange'];
+          'application/json': {
+            id: number;
+            createdAt: number;
+          }[];
         };
       };
       /** @description default error response type */
@@ -14029,61 +14838,6 @@ export interface operations {
       };
       /** @description default error response type */
       401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description 意料之外的服务器错误 */
-      500: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-    };
-  };
-  createBlogEntry: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['CreateBlog'] &
-          components['schemas']['TurnstileToken'];
-      };
-    };
-    responses: {
-      /** @description Default Response */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': {
-            /** @description new blog entry id */
-            id: number;
-          };
-        };
-      };
-      /** @description default error response type */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description default error response type */
-      429: {
         headers: {
           [name: string]: unknown;
         };
