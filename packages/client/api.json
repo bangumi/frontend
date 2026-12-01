@@ -16,6 +16,31 @@
         "type": "http",
         "scheme": "Bearer",
         "description": "使用 [demo](/demo/login) 登录后创建个人令牌"
+      },
+      "OAuth2": {
+        "type": "oauth2",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "/oauth/authorize",
+            "tokenUrl": "/oauth/access_token",
+            "scopes": {
+              "read:collection": "获取用户收藏",
+              "write:collection": "修改用户收藏",
+              "read:indices": "读取目录",
+              "write:indices": "修改目录",
+              "read:topic": "获取讨论",
+              "write:topic": "发帖/回帖",
+              "read:wiki": "获取维基数据",
+              "write:wiki": "进行维基编辑",
+              "read:relationship": "获取黑名单",
+              "write:relationship": "关注/取关、拉黑/移出黑名单",
+              "read:notify": "获取通知",
+              "write:notify": "标记通知为已读",
+              "read:user": "获取账号设置",
+              "write:user": "修改账号设置"
+            }
+          }
+        }
       }
     },
     "schemas": {
@@ -56,26 +81,6 @@
         },
         "x-enum-varnames": ["Wish", "Collect", "Doing", "OnHold", "Dropped"],
         "description": "条目收藏状态\n  - 1 = 想看\n  - 2 = 看过\n  - 3 = 在看\n  - 4 = 搁置\n  - 5 = 抛弃"
-      },
-      "CreateSubjectComment": {
-        "type": "object",
-        "required": ["comment"],
-        "properties": {
-          "comment": {
-            "type": "string",
-            "minLength": 1,
-            "description": "吐槽内容"
-          },
-          "type": {
-            "$ref": "#/components/schemas/CollectionType"
-          },
-          "rate": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 10,
-            "description": "评分，0 表示删除评分"
-          }
-        }
       },
       "EpisodeCollectionStatus": {
         "type": "integer",
@@ -386,6 +391,41 @@
           }
         }
       },
+      "CreateBlog": {
+        "type": "object",
+        "required": ["title", "content"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "日志标题"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "日志正文（BBCode）"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "标签"
+            }
+          },
+          "public": {
+            "type": "boolean",
+            "description": "公开（true）或仅好友可见（false），默认公开"
+          },
+          "subjectIDs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "description": "关联条目 id，最多 5 个"
+            }
+          }
+        }
+      },
       "CreateContent": {
         "type": "object",
         "required": ["content"],
@@ -476,6 +516,26 @@
           }
         },
         "title": "CreateReport"
+      },
+      "CreateSubjectComment": {
+        "type": "object",
+        "required": ["comment"],
+        "properties": {
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "description": "吐槽内容"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CollectionType"
+          },
+          "rate": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "评分，0 表示删除评分"
+          }
+        }
       },
       "CreateTopic": {
         "type": "object",
@@ -795,6 +855,40 @@
           "batch": {
             "type": "boolean",
             "description": "是否批量更新(看到当前章节), 批量更新时 type 无效"
+          }
+        }
+      },
+      "UpdateBlog": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "日志标题"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "日志正文（BBCode）"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "标签"
+            }
+          },
+          "public": {
+            "type": "boolean",
+            "description": "公开（true）或仅好友可见（false）"
+          },
+          "subjectIDs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "description": "关联条目 id，最多 5 个"
+            }
           }
         }
       },
@@ -2683,6 +2777,7 @@
           "name",
           "nameCN",
           "type",
+          "series",
           "info",
           "metaTags",
           "rating",
@@ -2701,6 +2796,12 @@
           },
           "type": {
             "$ref": "#/components/schemas/SubjectType"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SubjectPlatform"
+          },
+          "series": {
+            "type": "boolean"
           },
           "images": {
             "$ref": "#/components/schemas/SubjectImages"
@@ -4111,23 +4212,17 @@
             "type": "boolean"
           },
           "lastUnwatchedEp": {
-            "anyOf": [
-              {
-                "type": "null"
+            "type": "object",
+            "required": ["id", "sort"],
+            "properties": {
+              "id": {
+                "type": "integer"
               },
-              {
-                "type": "object",
-                "required": ["id", "sort"],
-                "properties": {
-                  "id": {
-                    "type": "integer"
-                  },
-                  "sort": {
-                    "type": "number"
-                  }
-                }
+              "sort": {
+                "type": "number"
               }
-            ]
+            },
+            "nullable": true
           },
           "eps": {
             "type": "array",
@@ -4882,111 +4977,6 @@
             }
           }
         }
-      },
-      "RecentWikiChange": {
-        "type": "object",
-        "required": ["subject", "persons"],
-        "properties": {
-          "subject": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": ["id", "createdAt"],
-              "properties": {
-                "id": {
-                  "type": "integer"
-                },
-                "createdAt": {
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "persons": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": ["id", "createdAt"],
-              "properties": {
-                "id": {
-                  "type": "integer"
-                },
-                "createdAt": {
-                  "type": "integer"
-                }
-              }
-            }
-          }
-        }
-      },
-      "CreateBlog": {
-        "type": "object",
-        "required": ["title", "content"],
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80,
-            "description": "日志标题"
-          },
-          "content": {
-            "type": "string",
-            "minLength": 1,
-            "description": "日志正文（BBCode）"
-          },
-          "tags": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "description": "标签"
-            }
-          },
-          "public": {
-            "type": "boolean",
-            "description": "公开（true）或仅好友可见（false），默认公开"
-          },
-          "subjectIDs": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "description": "关联条目 id，最多 5 个"
-            }
-          }
-        }
-      },
-      "UpdateBlog": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80,
-            "description": "日志标题"
-          },
-          "content": {
-            "type": "string",
-            "minLength": 1,
-            "description": "日志正文（BBCode）"
-          },
-          "tags": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "description": "标签"
-            }
-          },
-          "public": {
-            "type": "boolean",
-            "description": "公开（true）或仅好友可见（false）"
-          },
-          "subjectIDs": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "description": "关联条目 id，最多 5 个"
-            }
-          }
-        }
       }
     }
   },
@@ -5049,6 +5039,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NeedLoginError": {
+                    "value": {
+                      "code": "NEED_LOGIN",
+                      "error": "Unauthorized",
+                      "message": "you need to login before logout",
+                      "statusCode": 401
+                    }
+                  }
                 }
               }
             }
@@ -5112,30 +5112,48 @@
           },
           "401": {
             "description": "验证码错误/账号密码不匹配",
-            "headers": {
-              "X-RateLimit-Remaining": {
-                "schema": {
-                  "type": "integer"
-                },
-                "description": "remaining rate limit"
-              },
-              "X-RateLimit-Limit": {
-                "schema": {
-                  "type": "integer"
-                },
-                "description": "total limit per 10 minutes"
-              },
-              "X-RateLimit-Reset": {
-                "schema": {
-                  "type": "integer"
-                },
-                "description": "seconds to reset rate limit"
-              }
-            },
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "CAPTCHA_ERROR": {
+                    "value": {
+                      "code": "CAPTCHA_ERROR",
+                      "error": "Unauthorized",
+                      "message": "wrong captcha",
+                      "statusCode": 401
+                    }
+                  },
+                  "EMAIL_PASSWORD_ERROR": {
+                    "value": {
+                      "code": "EMAIL_PASSWORD_ERROR",
+                      "error": "Unauthorized",
+                      "message": "email does not exist or email and password not match",
+                      "statusCode": 401
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "账号被要求重置密码",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RESET_PASSWORD_REQUIRED": {
+                    "value": {
+                      "code": "RESET_PASSWORD_REQUIRED",
+                      "error": "Forbidden",
+                      "message": "you need to reset your password before login",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -5183,225 +5201,6 @@
         }
       }
     },
-    "/p1/subjects/-/comments/{commentID}": {
-      "put": {
-        "operationId": "updateSubjectComment",
-        "summary": "编辑条目的吐槽",
-        "tags": ["subject"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSubjectComment"
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "in": "path",
-            "name": "commentID",
-            "required": true
-          }
-        ],
-        "security": [
-          {
-            "CookiesSession": [],
-            "HTTPBearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "意料之外的服务器错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteSubjectComment",
-        "summary": "删除条目的吐槽",
-        "tags": ["subject"],
-        "description": "删除吐槽会清空吐槽内容并保留收藏记录",
-        "parameters": [
-          {
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "in": "path",
-            "name": "commentID",
-            "required": true
-          }
-        ],
-        "security": [
-          {
-            "CookiesSession": [],
-            "HTTPBearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "意料之外的服务器错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/p1/subjects/-/comments/{commentID}/like": {
-      "put": {
-        "operationId": "likeSubjectComment",
-        "summary": "给条目的吐槽点赞",
-        "tags": ["subject"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["value"],
-                "properties": {
-                  "value": {
-                    "type": "integer"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "schema": {
-              "type": "integer"
-            },
-            "in": "path",
-            "name": "commentID",
-            "required": true
-          }
-        ],
-        "security": [
-          {
-            "CookiesSession": [],
-            "HTTPBearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "default error response type",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "意料之外的服务器错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "unlikeSubjectComment",
-        "summary": "取消条目的吐槽点赞",
-        "tags": ["subject"],
-        "parameters": [
-          {
-            "schema": {
-              "type": "integer"
-            },
-            "in": "path",
-            "name": "commentID",
-            "required": true
-          }
-        ],
-        "security": [
-          {
-            "CookiesSession": [],
-            "HTTPBearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "意料之外的服务器错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/p1/turnstile": {
       "get": {
         "operationId": "getTurnstileToken",
@@ -5427,6 +5226,109 @@
           }
         ],
         "responses": {
+          "500": {
+            "description": "意料之外的服务器错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/p1/blogs": {
+      "post": {
+        "operationId": "createBlogEntry",
+        "summary": "发布日志",
+        "tags": ["blog"],
+        "description": "发布日志（type 固定为 1 日志），可携带标签、关联条目与已上传图片",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateBlog"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TurnstileToken"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookiesSession": [],
+            "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id"],
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "description": "new blog entry id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "意料之外的服务器错误",
             "content": {
@@ -5513,6 +5415,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -5533,6 +5438,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -5730,6 +5655,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "blog entry not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -5781,6 +5716,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -5795,6 +5733,26 @@
                     "id": {
                       "type": "integer",
                       "description": "new comment id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -5853,6 +5811,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -5863,6 +5824,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -5897,6 +5878,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -5907,6 +5891,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -6240,6 +6244,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "character not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -6331,6 +6345,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "character not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -6439,6 +6463,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "character not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -6530,6 +6564,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "character not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -6588,6 +6632,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "character not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -6639,6 +6693,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -6653,6 +6710,26 @@
                     "id": {
                       "type": "integer",
                       "description": "new comment id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -6745,6 +6822,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "character not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -6836,6 +6923,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "character not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -7024,6 +7121,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -7038,6 +7138,26 @@
                     "id": {
                       "type": "integer",
                       "description": "new comment id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -7187,6 +7307,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -7197,6 +7320,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -7231,6 +7374,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -7241,6 +7387,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -7300,6 +7466,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["read:collection"]
           }
         ],
         "responses": {
@@ -7320,6 +7489,26 @@
                     "total": {
                       "type": "integer",
                       "description": "limit+offset 为参数的请求表示总条数，page 为参数的请求表示总页数"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: read:collection",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -7399,6 +7588,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["read:collection"]
           }
         ],
         "responses": {
@@ -7419,6 +7611,26 @@
                     "total": {
                       "type": "integer",
                       "description": "limit+offset 为参数的请求表示总条数，page 为参数的请求表示总页数"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: read:collection",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -7467,6 +7679,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -7477,6 +7692,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -7531,6 +7766,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -7541,6 +7779,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -7597,6 +7855,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -7607,6 +7868,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -7668,6 +7949,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["read:collection"]
           }
         ],
         "responses": {
@@ -7688,6 +7972,26 @@
                     "total": {
                       "type": "integer",
                       "description": "limit+offset 为参数的请求表示总条数，page 为参数的请求表示总页数"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: read:collection",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -7726,6 +8030,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -7736,6 +8043,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -7780,6 +8107,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -7790,6 +8120,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -7851,6 +8201,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["read:collection"]
           }
         ],
         "responses": {
@@ -7871,6 +8224,26 @@
                     "total": {
                       "type": "integer",
                       "description": "limit+offset 为参数的请求表示总条数，page 为参数的请求表示总页数"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: read:collection",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -7909,6 +8282,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -7919,6 +8295,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -7963,6 +8359,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -7973,6 +8372,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -8034,6 +8453,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["read:collection"]
           }
         ],
         "responses": {
@@ -8054,6 +8476,26 @@
                     "total": {
                       "type": "integer",
                       "description": "limit+offset 为参数的请求表示总条数，page 为参数的请求表示总页数"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: read:collection",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -8092,6 +8534,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -8102,6 +8547,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -8146,6 +8611,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -8156,6 +8624,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -8313,6 +8801,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -8327,6 +8818,26 @@
                     "id": {
                       "type": "integer",
                       "description": "new comment id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -8391,6 +8902,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -8401,6 +8915,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -8445,6 +8979,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -8455,6 +8992,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -8502,6 +9059,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -8512,6 +9072,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -8547,6 +9127,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -8557,6 +9140,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -8666,6 +9269,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:relationship"]
           }
         ],
         "responses": {
@@ -8676,6 +9282,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:relationship",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -8720,6 +9346,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:relationship"]
           }
         ],
         "responses": {
@@ -8730,6 +9359,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:relationship",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -8883,6 +9532,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["read:relationship"]
           }
         ],
         "responses": {
@@ -8899,6 +9551,26 @@
                       "items": {
                         "type": "integer"
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: read:relationship",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -8937,6 +9609,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:relationship"]
           }
         ],
         "responses": {
@@ -8953,6 +9628,26 @@
                       "items": {
                         "type": "integer"
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:relationship",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -8999,6 +9694,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:relationship"]
           }
         ],
         "responses": {
@@ -9015,6 +9713,26 @@
                       "items": {
                         "type": "integer"
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:relationship",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -9374,6 +10092,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -9388,6 +10109,26 @@
                     "id": {
                       "type": "integer",
                       "description": "new topic id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -9566,6 +10307,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -9576,6 +10320,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -9665,6 +10429,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -9675,6 +10442,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -9709,6 +10496,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -9719,6 +10509,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -9771,6 +10581,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -9781,6 +10594,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -9825,6 +10658,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -9835,6 +10671,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -9888,6 +10744,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -9901,6 +10760,26 @@
                   "properties": {
                     "id": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -9967,6 +10846,78 @@
       }
     },
     "/p1/indexes": {
+      "post": {
+        "operationId": "createIndex",
+        "summary": "创建目录",
+        "tags": ["index"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIndex"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CookiesSession": [],
+            "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:indices"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["id"],
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:indices",
+                      "statusCode": 403
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "意料之外的服务器错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "operationId": "getIndexes",
         "summary": "获取目录列表",
@@ -10039,55 +10990,6 @@
                     "total": {
                       "type": "integer",
                       "description": "limit+offset 为参数的请求表示总条数，page 为参数的请求表示总页数"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "意料之外的服务器错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "operationId": "createIndex",
-        "summary": "创建目录",
-        "tags": ["index"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateIndex"
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "CookiesSession": [],
-            "HTTPBearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["id"],
-                  "properties": {
-                    "id": {
-                      "type": "integer"
                     }
                   }
                 }
@@ -10179,6 +11081,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:indices"]
           }
         ],
         "responses": {
@@ -10189,6 +11094,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:indices",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -10223,6 +11148,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:indices"]
           }
         ],
         "responses": {
@@ -10233,6 +11161,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:indices",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -10374,6 +11322,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:indices"]
           }
         ],
         "responses": {
@@ -10387,6 +11338,26 @@
                   "properties": {
                     "id": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:indices",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -10443,6 +11414,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:indices"]
           }
         ],
         "responses": {
@@ -10453,6 +11427,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:indices",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -10495,6 +11489,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:indices"]
           }
         ],
         "responses": {
@@ -10505,6 +11502,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:indices",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -10563,6 +11580,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "index not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -10614,6 +11641,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -10628,6 +11658,26 @@
                     "id": {
                       "type": "integer",
                       "description": "new comment id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -10686,6 +11736,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -10696,6 +11749,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -10730,6 +11803,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -10740,6 +11816,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -10831,6 +11927,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["read:notify"]
           }
         ],
         "responses": {
@@ -10851,6 +11950,26 @@
                     "total": {
                       "type": "integer",
                       "description": "limit+offset 为参数的请求表示总条数，page 为参数的请求表示总页数"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: read:notify",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -10908,6 +12027,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:notify"]
           }
         ],
         "responses": {
@@ -10918,6 +12040,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:notify",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -11127,6 +12269,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "person not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -11218,6 +12370,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "person not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -11326,6 +12488,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "person not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -11434,6 +12606,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "person not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -11525,6 +12707,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "person not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -11583,6 +12775,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "person not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -11634,6 +12836,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -11648,6 +12853,26 @@
                     "id": {
                       "type": "integer",
                       "description": "new comment id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -11740,6 +12965,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "person not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -11831,6 +13066,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "person not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -12019,6 +13264,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -12033,6 +13281,26 @@
                     "id": {
                       "type": "integer",
                       "description": "new comment id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -12182,6 +13450,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -12192,6 +13463,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -12226,6 +13517,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -12236,6 +13530,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -12262,6 +13576,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["read:user"]
           }
         ],
         "responses": {
@@ -12345,6 +13662,26 @@
               }
             }
           },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: read:user",
+                      "statusCode": 403
+                    }
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "description": "意料之外的服务器错误",
             "content": {
@@ -12421,6 +13758,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:user"]
           }
         ],
         "responses": {
@@ -12520,6 +13860,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:user",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -13760,6 +15110,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -13780,12 +15133,343 @@
               }
             }
           },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
+                }
+              }
+            }
+          },
           "429": {
             "description": "default error response type",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "意料之外的服务器错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/p1/subjects/-/comments/{commentID}": {
+      "put": {
+        "operationId": "updateSubjectComment",
+        "summary": "编辑条目的吐槽",
+        "tags": ["subject"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSubjectComment"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "path",
+            "name": "commentID",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "CookiesSession": [],
+            "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "意料之外的服务器错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSubjectComment",
+        "summary": "删除条目的吐槽",
+        "tags": ["subject"],
+        "description": "删除吐槽会清空吐槽内容并保留收藏记录",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "in": "path",
+            "name": "commentID",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "CookiesSession": [],
+            "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "意料之外的服务器错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/p1/subjects/-/comments/{commentID}/like": {
+      "put": {
+        "operationId": "likeSubjectComment",
+        "summary": "给条目的吐槽点赞",
+        "tags": ["subject"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["value"],
+                "properties": {
+                  "value": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer"
+            },
+            "in": "path",
+            "name": "commentID",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "CookiesSession": [],
+            "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "意料之外的服务器错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unlikeSubjectComment",
+        "summary": "取消条目的吐槽点赞",
+        "tags": ["subject"],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer"
+            },
+            "in": "path",
+            "name": "commentID",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "CookiesSession": [],
+            "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -14098,6 +15782,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -14108,6 +15795,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -14152,6 +15859,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:collection"]
           }
         ],
         "responses": {
@@ -14162,6 +15872,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:collection",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -14295,6 +16025,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -14309,6 +16042,26 @@
                     "id": {
                       "type": "integer",
                       "description": "new topic id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -14496,6 +16249,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -14506,6 +16262,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -14595,6 +16371,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -14605,6 +16384,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -14639,6 +16438,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -14649,6 +16451,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -14701,6 +16523,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -14711,6 +16536,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -14755,6 +16600,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -14765,6 +16613,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -14818,6 +16686,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -14831,6 +16702,26 @@
                   "properties": {
                     "id": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -14999,6 +16890,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -15012,6 +16906,26 @@
                   "properties": {
                     "id": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -15060,6 +16974,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -15070,6 +16987,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -15128,6 +17065,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "timeline not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -15179,6 +17126,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -15192,6 +17142,26 @@
                   "properties": {
                     "id": {
                       "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
                     }
                   }
                 }
@@ -15256,6 +17226,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -15266,6 +17239,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -15310,6 +17303,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:topic"]
           }
         ],
         "responses": {
@@ -15320,6 +17316,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:topic",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -16438,6 +18454,15 @@
             "required": true
           }
         ],
+        "security": [
+          {
+            "CookiesSession": [],
+            "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["read:wiki"]
+          }
+        ],
         "responses": {
           "200": {
             "description": "Default Response",
@@ -16532,6 +18557,26 @@
               }
             }
           },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: read:wiki",
+                      "statusCode": 403
+                    }
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "description": "意料之外的服务器错误",
             "content": {
@@ -16580,6 +18625,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -16600,6 +18648,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "IMAGE_FILE_TOO_LARGE": {
+                    "value": {
+                      "code": "IMAGE_FILE_TOO_LARGE",
+                      "error": "Bad Request",
+                      "message": "uploaded image file is too large",
+                      "statusCode": 400
+                    }
+                  },
+                  "IMAGE_FORMAT_NOT_SUPPORT": {
+                    "value": {
+                      "code": "IMAGE_FORMAT_NOT_SUPPORT",
+                      "error": "Bad Request",
+                      "message": "not valid image file, only support jpeg, jpg, png, webp",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -16620,6 +18686,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  },
+                  "NOT_ALLOWED": {
+                    "value": {
+                      "code": "NOT_ALLOWED",
+                      "error": "Forbidden",
+                      "message": "you don't have permission to non sandbox subject",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -16667,6 +18751,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -16697,6 +18784,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -16742,6 +18839,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -16772,6 +18872,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -16817,6 +18927,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -16847,6 +18960,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -16892,6 +19015,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -16922,6 +19048,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -16978,6 +19114,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -16988,6 +19134,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "subject not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -17024,60 +19180,30 @@
                     "type": "object",
                     "properties": {
                       "name": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "nullable": true
                       },
                       "infobox": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "nullable": true
                       },
                       "platform": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "integer"
-                          }
-                        ]
+                        "type": "integer",
+                        "nullable": true
                       },
                       "summary": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "nullable": true
                       },
                       "metaTags": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        ]
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "nullable": true
                       }
                     }
                   },
@@ -17114,6 +19240,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -17126,6 +19255,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  },
+                  "INVALID_META_TAGS": {
+                    "value": {
+                      "code": "INVALID_META_TAGS",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -17161,60 +19328,30 @@
                     "type": "object",
                     "properties": {
                       "name": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "nullable": true
                       },
                       "infobox": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "nullable": true
                       },
                       "platform": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "integer"
-                          }
-                        ]
+                        "type": "integer",
+                        "nullable": true
                       },
                       "summary": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "string",
-                            "minLength": 1
-                          }
-                        ]
+                        "type": "string",
+                        "minLength": 1,
+                        "nullable": true
                       },
                       "metaTags": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        ]
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "nullable": true
                       }
                     }
                   },
@@ -17285,6 +19422,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -17297,6 +19437,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  },
+                  "INVALID_META_TAGS": {
+                    "value": {
+                      "code": "INVALID_META_TAGS",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -17370,6 +19548,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -17395,6 +19576,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  },
+                  "INVALID_META_TAGS": {
+                    "value": {
+                      "code": "INVALID_META_TAGS",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -17405,6 +19604,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -17461,6 +19680,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -17553,6 +19782,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -17641,6 +19880,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -17669,6 +19911,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -17785,6 +20057,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -17797,6 +20072,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -17935,6 +20240,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -18073,6 +20388,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -18211,6 +20536,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -18302,6 +20637,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "user not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -18358,6 +20703,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -18368,6 +20723,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "character not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -18461,6 +20826,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -18481,6 +20849,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "IMAGE_FILE_TOO_LARGE": {
+                    "value": {
+                      "code": "IMAGE_FILE_TOO_LARGE",
+                      "error": "Bad Request",
+                      "message": "uploaded image file is too large",
+                      "statusCode": 400
+                    }
+                  },
+                  "IMAGE_FORMAT_NOT_SUPPORT": {
+                    "value": {
+                      "code": "IMAGE_FORMAT_NOT_SUPPORT",
+                      "error": "Bad Request",
+                      "message": "not valid image file, only support jpeg, jpg, png, webp",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -18491,6 +20877,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -18501,6 +20897,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  },
+                  "NOT_ALLOWED": {
+                    "value": {
+                      "code": "NOT_ALLOWED",
+                      "error": "Forbidden",
+                      "message": "you don't have permission to non sandbox subject",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -18571,6 +20985,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -18596,6 +21013,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "WIKI_CHANGED": {
+                    "value": {
+                      "code": "WIKI_CHANGED",
+                      "error": "Bad Request",
+                      "message": "expected data doesn't match\nIndex: name\n===================================================================\n--- name\texpected\n+++ name\tcurrent\n@@ -1,1 +1,1 @@\n-1234\n+水樹奈々\n",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -18606,6 +21033,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -18667,6 +21124,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -18693,6 +21153,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "IMAGE_FILE_TOO_LARGE": {
+                    "value": {
+                      "code": "IMAGE_FILE_TOO_LARGE",
+                      "error": "Bad Request",
+                      "message": "uploaded image file is too large",
+                      "statusCode": 400
+                    }
+                  },
+                  "IMAGE_FORMAT_NOT_SUPPORT": {
+                    "value": {
+                      "code": "IMAGE_FORMAT_NOT_SUPPORT",
+                      "error": "Bad Request",
+                      "message": "not valid image file, only support jpeg, jpg, png, webp",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -18703,6 +21181,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  },
+                  "NOT_ALLOWED": {
+                    "value": {
+                      "code": "NOT_ALLOWED",
+                      "error": "Forbidden",
+                      "message": "you don't have permission to edit character",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -18841,6 +21337,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -18979,6 +21485,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -19117,6 +21633,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -19208,6 +21734,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "user not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -19264,6 +21800,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -19393,6 +21939,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -19413,6 +21962,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "IMAGE_FILE_TOO_LARGE": {
+                    "value": {
+                      "code": "IMAGE_FILE_TOO_LARGE",
+                      "error": "Bad Request",
+                      "message": "uploaded image file is too large",
+                      "statusCode": 400
+                    }
+                  },
+                  "IMAGE_FORMAT_NOT_SUPPORT": {
+                    "value": {
+                      "code": "IMAGE_FORMAT_NOT_SUPPORT",
+                      "error": "Bad Request",
+                      "message": "not valid image file, only support jpeg, jpg, png, webp",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -19423,6 +21990,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -19433,6 +22010,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  },
+                  "NOT_ALLOWED": {
+                    "value": {
+                      "code": "NOT_ALLOWED",
+                      "error": "Forbidden",
+                      "message": "you don't have permission to non sandbox subject",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -19529,6 +22124,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -19554,6 +22152,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "WIKI_CHANGED": {
+                    "value": {
+                      "code": "WIKI_CHANGED",
+                      "error": "Bad Request",
+                      "message": "expected data doesn't match\nIndex: name\n===================================================================\n--- name\texpected\n+++ name\tcurrent\n@@ -1,1 +1,1 @@\n-1234\n+水樹奈々\n",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -19564,6 +22172,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INVALID_SYNTAX_ERROR": {
+                    "value": {
+                      "code": "INVALID_SYNTAX_ERROR",
+                      "error": "Bad Request",
+                      "message": "%s",
+                      "statusCode": 400
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -19625,6 +22263,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -19651,6 +22292,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "IMAGE_FILE_TOO_LARGE": {
+                    "value": {
+                      "code": "IMAGE_FILE_TOO_LARGE",
+                      "error": "Bad Request",
+                      "message": "uploaded image file is too large",
+                      "statusCode": 400
+                    }
+                  },
+                  "IMAGE_FORMAT_NOT_SUPPORT": {
+                    "value": {
+                      "code": "IMAGE_FORMAT_NOT_SUPPORT",
+                      "error": "Bad Request",
+                      "message": "not valid image file, only support jpeg, jpg, png, webp",
+                      "statusCode": 400
+                    }
+                  }
                 }
               }
             }
@@ -19661,6 +22320,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  },
+                  "NOT_ALLOWED": {
+                    "value": {
+                      "code": "NOT_ALLOWED",
+                      "error": "Forbidden",
+                      "message": "you don't have permission to edit person",
+                      "statusCode": 403
+                    }
+                  }
                 }
               }
             }
@@ -19799,6 +22476,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -19937,6 +22624,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -20075,6 +22772,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "revision not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -20166,6 +22873,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "user not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -20221,6 +22938,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "episode not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -20348,6 +23075,9 @@
           {
             "CookiesSession": [],
             "HTTPBearer": []
+          },
+          {
+            "OAuth2": ["write:wiki"]
           }
         ],
         "responses": {
@@ -20372,12 +23102,42 @@
               }
             }
           },
+          "403": {
+            "description": "default error response type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MISSING_SCOPE": {
+                    "value": {
+                      "code": "MISSING_SCOPE",
+                      "error": "Forbidden",
+                      "message": "access token is missing required scope: write:wiki",
+                      "statusCode": 403
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "default error response type",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "NOT_FOUND": {
+                    "value": {
+                      "code": "NOT_FOUND",
+                      "error": "Not Found",
+                      "message": "episode 1 not found",
+                      "statusCode": 404
+                    }
+                  }
                 }
               }
             }
@@ -20418,7 +23178,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RecentWikiChange"
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "createdAt"],
+                    "properties": {
+                      "id": {
+                        "type": "integer"
+                      },
+                      "createdAt": {
+                        "type": "integer"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -20613,86 +23385,6 @@
             }
           },
           "401": {
-            "description": "default error response type",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "意料之外的服务器错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/p1/blogs": {
-      "post": {
-        "operationId": "createBlogEntry",
-        "summary": "发布日志",
-        "tags": ["blog"],
-        "description": "发布日志（type 固定为 1 日志），可携带标签、关联条目与已上传图片",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/CreateBlog"
-                  },
-                  {
-                    "$ref": "#/components/schemas/TurnstileToken"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "CookiesSession": [],
-            "HTTPBearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Default Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["id"],
-                  "properties": {
-                    "id": {
-                      "type": "integer",
-                      "description": "new blog entry id"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "default error response type",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
             "description": "default error response type",
             "content": {
               "application/json": {

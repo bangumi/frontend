@@ -38,9 +38,21 @@ export type SlimUser = {
   /** Whether the authenticated user has added this user as a friend; false when the endpoint does not populate viewer friendship */
   isFriend: boolean;
 };
-export type UpdateSubjectComment = {
-  /** 吐槽内容 */
-  comment: string;
+export type CreateBlog = {
+  /** 日志标题 */
+  title: string;
+  /** 日志正文（BBCode） */
+  content: string;
+  tags?: string[];
+  /** 公开（true）或仅好友可见（false），默认公开 */
+  public?: boolean;
+  subjectIDs?: number[];
+};
+export type TurnstileToken = {
+  /** 需要 [turnstile](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)
+    next.bgm.tv 域名对应的 site-key 为 `0x4AAAAAAABkMYinukE8nzYS`
+    dev.bgm38.tv 域名使用测试用的 site-key `1x00000000000000000000AA` */
+  turnstileToken: string;
 };
 export type BlogEntry = {
   id: number;
@@ -69,6 +81,17 @@ export type UpdateBlog = {
   public?: boolean;
   subjectIDs?: number[];
 };
+export type SubjectPlatform = {
+  id: number;
+  type: string;
+  typeCN: string;
+  alias: string;
+  order?: number;
+  enableHeader?: boolean;
+  wikiTpl?: string;
+  searchString?: string;
+  sortKeys?: string[];
+};
 export type SubjectImages = {
   large: string;
   common: string;
@@ -95,6 +118,8 @@ export type SlimSubject = {
   name: string;
   nameCN: string;
   type: SubjectType;
+  platform?: SubjectPlatform;
+  series: boolean;
   images?: SubjectImages;
   info: string;
   metaTags: string[];
@@ -138,12 +163,6 @@ export type CreateReply = {
   content: string;
   /** 被回复的回复 ID, `0` 代表发送顶层回复 */
   replyTo?: number;
-};
-export type TurnstileToken = {
-  /** 需要 [turnstile](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/)
-    next.bgm.tv 域名对应的 site-key 为 `0x4AAAAAAABkMYinukE8nzYS`
-    dev.bgm38.tv 域名使用测试用的 site-key `1x00000000000000000000AA` */
-  turnstileToken: string;
 };
 export type UpdateContent = {
   content: string;
@@ -327,17 +346,6 @@ export type SubjectAirtime = {
 };
 export type SubjectCollection = {
   [key: string]: number;
-};
-export type SubjectPlatform = {
-  id: number;
-  type: string;
-  typeCN: string;
-  alias: string;
-  order?: number;
-  enableHeader?: boolean;
-  wikiTpl?: string;
-  searchString?: string;
-  sortKeys?: string[];
 };
 export type SubjectInterest = {
   id: number;
@@ -555,10 +563,10 @@ export type ProgressItem = {
   interest: SubjectInterest;
   percent: number;
   todayOnAir: boolean;
-  lastUnwatchedEp: null | {
+  lastUnwatchedEp: {
     id: number;
     sort: number;
-  };
+  } | null;
   eps: Episode[];
 };
 export type TimelineMemo = {
@@ -889,6 +897,10 @@ export type CreateSubjectComment = {
   /** 评分，0 表示删除评分 */
   rate?: number;
 };
+export type UpdateSubjectComment = {
+  /** 吐槽内容 */
+  comment: string;
+};
 export type SubjectReview = {
   id: number;
   user: SlimUser;
@@ -1178,26 +1190,6 @@ export type EpisodeWikiInfo = {
   date?: string;
   summary: string;
 };
-export type RecentWikiChange = {
-  subject: {
-    id: number;
-    createdAt: number;
-  }[];
-  persons: {
-    id: number;
-    createdAt: number;
-  }[];
-};
-export type CreateBlog = {
-  /** 日志标题 */
-  title: string;
-  /** 日志正文（BBCode） */
-  content: string;
-  tags?: string[];
-  /** 公开（true）或仅好友可见（false），默认公开 */
-  public?: boolean;
-  subjectIDs?: number[];
-};
 /**
  * debug
  */
@@ -1263,6 +1255,10 @@ export function login(loginRequestBody: LoginRequestBody, opts?: Oazapfts.Reques
         data: ErrorResponse;
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -1278,100 +1274,6 @@ export function login(loginRequestBody: LoginRequestBody, opts?: Oazapfts.Reques
       body: loginRequestBody,
     }),
   );
-}
-/**
- * 编辑条目的吐槽
- */
-export function updateSubjectComment(
-  commentId: number,
-  updateSubjectComment: UpdateSubjectComment,
-  opts?: Oazapfts.RequestOpts,
-) {
-  return oazapfts.fetchJson<
-    | {
-        status: 200;
-        data: {};
-      }
-    | {
-        status: 500;
-        data: ErrorResponse;
-      }
-  >(
-    `/p1/subjects/-/comments/${encodeURIComponent(commentId)}`,
-    oazapfts.json({
-      ...opts,
-      method: 'PUT',
-      body: updateSubjectComment,
-    }),
-  );
-}
-/**
- * 删除条目的吐槽
- */
-export function deleteSubjectComment(commentId: number, opts?: Oazapfts.RequestOpts) {
-  return oazapfts.fetchJson<
-    | {
-        status: 200;
-        data: {};
-      }
-    | {
-        status: 500;
-        data: ErrorResponse;
-      }
-  >(`/p1/subjects/-/comments/${encodeURIComponent(commentId)}`, {
-    ...opts,
-    method: 'DELETE',
-  });
-}
-/**
- * 给条目的吐槽点赞
- */
-export function likeSubjectComment(
-  commentId: number,
-  body: {
-    value: number;
-  },
-  opts?: Oazapfts.RequestOpts,
-) {
-  return oazapfts.fetchJson<
-    | {
-        status: 200;
-        data: {};
-      }
-    | {
-        status: 429;
-        data: ErrorResponse;
-      }
-    | {
-        status: 500;
-        data: ErrorResponse;
-      }
-  >(
-    `/p1/subjects/-/comments/${encodeURIComponent(commentId)}/like`,
-    oazapfts.json({
-      ...opts,
-      method: 'PUT',
-      body,
-    }),
-  );
-}
-/**
- * 取消条目的吐槽点赞
- */
-export function unlikeSubjectComment(commentId: number, opts?: Oazapfts.RequestOpts) {
-  return oazapfts.fetchJson<
-    | {
-        status: 200;
-        data: {};
-      }
-    | {
-        status: 500;
-        data: ErrorResponse;
-      }
-  >(`/p1/subjects/-/comments/${encodeURIComponent(commentId)}/like`, {
-    ...opts,
-    method: 'DELETE',
-  });
 }
 /**
  * 获取 Turnstile 令牌
@@ -1398,6 +1300,43 @@ export function getTurnstileToken(
     {
       ...opts,
     },
+  );
+}
+/**
+ * 发布日志
+ */
+export function createBlogEntry(body: CreateBlog & TurnstileToken, opts?: Oazapfts.RequestOpts) {
+  return oazapfts.fetchJson<
+    | {
+        status: 200;
+        data: {
+          /** new blog entry id */
+          id: number;
+        };
+      }
+    | {
+        status: 400;
+        data: ErrorResponse;
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
+        status: 429;
+        data: ErrorResponse;
+      }
+    | {
+        status: 500;
+        data: ErrorResponse;
+      }
+  >(
+    '/p1/blogs',
+    oazapfts.json({
+      ...opts,
+      method: 'POST',
+      body,
+    }),
   );
 }
 /**
@@ -1432,6 +1371,10 @@ export function updateBlogEntry(
       }
     | {
         status: 400;
+        data: ErrorResponse;
+      }
+    | {
+        status: 403;
         data: ErrorResponse;
       }
     | {
@@ -1545,6 +1488,10 @@ export function createBlogComment(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -1575,6 +1522,10 @@ export function updateBlogComment(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -1595,6 +1546,10 @@ export function deleteBlogComment(commentId: number, opts?: Oazapfts.RequestOpts
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -1933,6 +1888,10 @@ export function createCharacterComment(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -2103,6 +2062,10 @@ export function createCharacterPhotoComment(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 404;
         data: ErrorResponse;
       }
@@ -2176,6 +2139,10 @@ export function updateCharacterComment(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -2196,6 +2163,10 @@ export function deleteCharacterComment(commentId: number, opts?: Oazapfts.Reques
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -2228,6 +2199,10 @@ export function getFriendsSubjectCollections(
           /** limit+offset 为参数的请求表示总条数，page 为参数的请求表示总页数 */
           total: number;
         };
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -2275,6 +2250,10 @@ export function getMySubjectCollections(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -2307,6 +2286,10 @@ export function updateSubjectProgress(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -2337,6 +2320,10 @@ export function updateSubjectCollection(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -2365,6 +2352,10 @@ export function updateEpisodeProgress(
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -2406,6 +2397,10 @@ export function getMyCharacterCollections(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -2431,6 +2426,10 @@ export function addCharacterCollection(characterId: number, opts?: Oazapfts.Requ
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -2451,6 +2450,10 @@ export function deleteCharacterCollection(characterId: number, opts?: Oazapfts.R
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -2488,6 +2491,10 @@ export function getMyPersonCollections(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -2513,6 +2520,10 @@ export function addPersonCollection(personId: number, opts?: Oazapfts.RequestOpt
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -2533,6 +2544,10 @@ export function deletePersonCollection(personId: number, opts?: Oazapfts.Request
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -2570,6 +2585,10 @@ export function getMyIndexCollections(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -2595,6 +2614,10 @@ export function addIndexCollection(indexId: number, opts?: Oazapfts.RequestOpts)
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -2615,6 +2638,10 @@ export function deleteIndexCollection(indexId: number, opts?: Oazapfts.RequestOp
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -2680,6 +2707,10 @@ export function createEpisodeComment(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -2712,6 +2743,10 @@ export function likeEpisodeComment(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -2738,6 +2773,10 @@ export function unlikeEpisodeComment(commentId: number, opts?: Oazapfts.RequestO
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -2760,6 +2799,10 @@ export function updateEpisodeComment(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -2780,6 +2823,10 @@ export function deleteEpisodeComment(commentId: number, opts?: Oazapfts.RequestO
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -2838,6 +2885,10 @@ export function addFriend(username: string, opts?: Oazapfts.RequestOpts) {
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -2858,6 +2909,10 @@ export function removeFriend(username: string, opts?: Oazapfts.RequestOpts) {
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -2941,6 +2996,10 @@ export function getBlocklist(opts?: Oazapfts.RequestOpts) {
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -2958,6 +3017,10 @@ export function addUserToBlocklist(username: string, opts?: Oazapfts.RequestOpts
         data: {
           blocklist: number[];
         };
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -2982,6 +3045,10 @@ export function removeUserFromBlocklist(username: string, opts?: Oazapfts.Reques
         data: {
           blocklist: number[];
         };
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -3154,6 +3221,10 @@ export function createGroupTopic(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -3241,6 +3312,10 @@ export function editGroupTopic(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -3284,6 +3359,10 @@ export function editGroupPost(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -3304,6 +3383,10 @@ export function deleteGroupPost(postId: number, opts?: Oazapfts.RequestOpts) {
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -3328,6 +3411,10 @@ export function likeGroupPost(
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -3356,6 +3443,10 @@ export function unlikeGroupPost(postId: number, opts?: Oazapfts.RequestOpts) {
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -3378,6 +3469,10 @@ export function createGroupReply(
         data: {
           id: number;
         };
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -3412,6 +3507,34 @@ export function getHome(opts?: Oazapfts.RequestOpts) {
   >('/p1/home', {
     ...opts,
   });
+}
+/**
+ * 创建目录
+ */
+export function createIndex(createIndex: CreateIndex, opts?: Oazapfts.RequestOpts) {
+  return oazapfts.fetchJson<
+    | {
+        status: 200;
+        data: {
+          id: number;
+        };
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
+        status: 500;
+        data: ErrorResponse;
+      }
+  >(
+    '/p1/indexes',
+    oazapfts.json({
+      ...opts,
+      method: 'POST',
+      body: createIndex,
+    }),
+  );
 }
 /**
  * 获取目录列表
@@ -3458,30 +3581,6 @@ export function getIndexes(
   );
 }
 /**
- * 创建目录
- */
-export function createIndex(createIndex: CreateIndex, opts?: Oazapfts.RequestOpts) {
-  return oazapfts.fetchJson<
-    | {
-        status: 200;
-        data: {
-          id: number;
-        };
-      }
-    | {
-        status: 500;
-        data: ErrorResponse;
-      }
-  >(
-    '/p1/indexes',
-    oazapfts.json({
-      ...opts,
-      method: 'POST',
-      body: createIndex,
-    }),
-  );
-}
-/**
  * 获取目录详情
  */
 export function getIndex(indexId: number, opts?: Oazapfts.RequestOpts) {
@@ -3512,6 +3611,10 @@ export function updateIndex(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -3532,6 +3635,10 @@ export function deleteIndex(indexId: number, opts?: Oazapfts.RequestOpts) {
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -3603,6 +3710,10 @@ export function putIndexRelated(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -3630,6 +3741,10 @@ export function patchIndexRelated(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -3650,6 +3765,10 @@ export function deleteIndexRelated(indexId: number, id: number, opts?: Oazapfts.
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -3698,6 +3817,10 @@ export function createIndexComment(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -3728,6 +3851,10 @@ export function updateIndexComment(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -3748,6 +3875,10 @@ export function deleteIndexComment(commentId: number, opts?: Oazapfts.RequestOpt
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -3802,6 +3933,10 @@ export function listNotice(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -3830,6 +3965,10 @@ export function clearNotice(
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -4164,6 +4303,10 @@ export function createPersonComment(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -4327,6 +4470,10 @@ export function createPersonPhotoComment(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 404;
         data: ErrorResponse;
       }
@@ -4400,6 +4547,10 @@ export function updatePersonComment(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -4420,6 +4571,10 @@ export function deletePersonComment(commentId: number, opts?: Oazapfts.RequestOp
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -4456,6 +4611,10 @@ export function getPrivacy(opts?: Oazapfts.RequestOpts) {
       }
     | {
         status: 401;
+        data: ErrorResponse;
+      }
+    | {
+        status: 403;
         data: ErrorResponse;
       }
     | {
@@ -5102,6 +5261,10 @@ export function createSubjectComment(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -5117,6 +5280,116 @@ export function createSubjectComment(
       body,
     }),
   );
+}
+/**
+ * 编辑条目的吐槽
+ */
+export function updateSubjectComment(
+  commentId: number,
+  updateSubjectComment: UpdateSubjectComment,
+  opts?: Oazapfts.RequestOpts,
+) {
+  return oazapfts.fetchJson<
+    | {
+        status: 200;
+        data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
+        status: 500;
+        data: ErrorResponse;
+      }
+  >(
+    `/p1/subjects/-/comments/${encodeURIComponent(commentId)}`,
+    oazapfts.json({
+      ...opts,
+      method: 'PUT',
+      body: updateSubjectComment,
+    }),
+  );
+}
+/**
+ * 删除条目的吐槽
+ */
+export function deleteSubjectComment(commentId: number, opts?: Oazapfts.RequestOpts) {
+  return oazapfts.fetchJson<
+    | {
+        status: 200;
+        data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
+        status: 500;
+        data: ErrorResponse;
+      }
+  >(`/p1/subjects/-/comments/${encodeURIComponent(commentId)}`, {
+    ...opts,
+    method: 'DELETE',
+  });
+}
+/**
+ * 给条目的吐槽点赞
+ */
+export function likeSubjectComment(
+  commentId: number,
+  body: {
+    value: number;
+  },
+  opts?: Oazapfts.RequestOpts,
+) {
+  return oazapfts.fetchJson<
+    | {
+        status: 200;
+        data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
+        status: 429;
+        data: ErrorResponse;
+      }
+    | {
+        status: 500;
+        data: ErrorResponse;
+      }
+  >(
+    `/p1/subjects/-/comments/${encodeURIComponent(commentId)}/like`,
+    oazapfts.json({
+      ...opts,
+      method: 'PUT',
+      body,
+    }),
+  );
+}
+/**
+ * 取消条目的吐槽点赞
+ */
+export function unlikeSubjectComment(commentId: number, opts?: Oazapfts.RequestOpts) {
+  return oazapfts.fetchJson<
+    | {
+        status: 200;
+        data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
+        status: 500;
+        data: ErrorResponse;
+      }
+  >(`/p1/subjects/-/comments/${encodeURIComponent(commentId)}/like`, {
+    ...opts,
+    method: 'DELETE',
+  });
 }
 /**
  * 获取条目的评论
@@ -5257,6 +5530,10 @@ export function likeSubjectCollect(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -5281,6 +5558,10 @@ export function unlikeSubjectCollect(collectId: number, opts?: Oazapfts.RequestO
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -5345,6 +5626,10 @@ export function createSubjectTopic(
           /** new topic id */
           id: number;
         };
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -5436,6 +5721,10 @@ export function updateSubjectTopic(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -5479,6 +5768,10 @@ export function editSubjectPost(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -5499,6 +5792,10 @@ export function deleteSubjectPost(postId: number, opts?: Oazapfts.RequestOpts) {
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -5523,6 +5820,10 @@ export function likeSubjectPost(
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -5551,6 +5852,10 @@ export function unlikeSubjectPost(postId: number, opts?: Oazapfts.RequestOpts) {
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -5573,6 +5878,10 @@ export function createSubjectReply(
         data: {
           id: number;
         };
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 429;
@@ -5660,6 +5969,10 @@ export function createTimelineSay(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -5684,6 +5997,10 @@ export function deleteTimeline(timelineId: number, opts?: Oazapfts.RequestOpts) 
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -5731,6 +6048,10 @@ export function createTimelineReply(
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -5763,6 +6084,10 @@ export function likeTimeline(
         data: {};
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 429;
         data: ErrorResponse;
       }
@@ -5787,6 +6112,10 @@ export function unlikeTimeline(timelineId: number, opts?: Oazapfts.RequestOpts) 
     | {
         status: 200;
         data: {};
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
       }
     | {
         status: 500;
@@ -6352,6 +6681,10 @@ export function listSubjectCovers(subjectId: number, opts?: Oazapfts.RequestOpts
         };
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -6561,11 +6894,11 @@ export function putSubjectInfo(
   body: {
     commitMessage: string;
     expectedRevision?: {
-      name?: null | string;
-      infobox?: null | string;
-      platform?: null | number;
-      summary?: null | string;
-      metaTags?: null | string[];
+      name?: string | null;
+      infobox?: string | null;
+      platform?: number | null;
+      summary?: string | null;
+      metaTags?: string[] | null;
     };
     subject: SubjectEdit;
   },
@@ -6577,6 +6910,10 @@ export function putSubjectInfo(
       }
     | {
         status: 401;
+        data: ErrorResponse;
+      }
+    | {
+        status: 403;
         data: ErrorResponse;
       }
     | {
@@ -6597,11 +6934,11 @@ export function patchSubjectInfo(
   body: {
     commitMessage: string;
     expectedRevision?: {
-      name?: null | string;
-      infobox?: null | string;
-      platform?: null | number;
-      summary?: null | string;
-      metaTags?: null | string[];
+      name?: string | null;
+      infobox?: string | null;
+      platform?: number | null;
+      summary?: string | null;
+      metaTags?: string[] | null;
     };
     subject: {
       name?: string;
@@ -6624,6 +6961,10 @@ export function patchSubjectInfo(
       }
     | {
         status: 401;
+        data: ErrorResponse;
+      }
+    | {
+        status: 403;
         data: ErrorResponse;
       }
     | {
@@ -6669,6 +7010,10 @@ export function createNewSubject(
       }
     | {
         status: 401;
+        data: ErrorResponse;
+      }
+    | {
+        status: 403;
         data: ErrorResponse;
       }
     | {
@@ -6780,6 +7125,10 @@ export function createEpisodes(
         data: ErrorResponse;
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -6827,6 +7176,10 @@ export function patchEpisodes(
       }
     | {
         status: 401;
+        data: ErrorResponse;
+      }
+    | {
+        status: 403;
         data: ErrorResponse;
       }
     | {
@@ -7173,6 +7526,10 @@ export function postCharacterInfo(
       }
     | {
         status: 401;
+        data: ErrorResponse;
+      }
+    | {
+        status: 403;
         data: ErrorResponse;
       }
     | {
@@ -7582,6 +7939,10 @@ export function postPersonInfo(
         data: ErrorResponse;
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 500;
         data: ErrorResponse;
       }
@@ -7915,6 +8276,10 @@ export function patchEpisodeWikiInfo(
         data: ErrorResponse;
       }
     | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
         status: 404;
         data: ErrorResponse;
       }
@@ -7945,7 +8310,10 @@ export function getRecentSubjectWiki(
   return oazapfts.fetchJson<
     | {
         status: 200;
-        data: RecentWikiChange;
+        data: {
+          id: number;
+          createdAt: number;
+        }[];
       }
     | {
         status: 401;
@@ -8078,39 +8446,6 @@ export function getRecentEpisodeWiki(
     {
       ...opts,
     },
-  );
-}
-/**
- * 发布日志
- */
-export function createBlogEntry(body: CreateBlog & TurnstileToken, opts?: Oazapfts.RequestOpts) {
-  return oazapfts.fetchJson<
-    | {
-        status: 200;
-        data: {
-          /** new blog entry id */
-          id: number;
-        };
-      }
-    | {
-        status: 400;
-        data: ErrorResponse;
-      }
-    | {
-        status: 429;
-        data: ErrorResponse;
-      }
-    | {
-        status: 500;
-        data: ErrorResponse;
-      }
-  >(
-    '/p1/blogs',
-    oazapfts.json({
-      ...opts,
-      method: 'POST',
-      body,
-    }),
   );
 }
 export enum SubjectType {
