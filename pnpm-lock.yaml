@@ -99,7 +99,7 @@ importers:
         specifier: ^8.5.34
         version: 8.5.34
       prettier:
-        specifier: ^3.9.10
+        specifier: ^3.10.1
         version: 3.10.1
       proxy-agent:
         specifier: ^8.0.2
