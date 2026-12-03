@@ -384,7 +384,7 @@ importers:
         specifier: ^5.0.2
         version: 5.0.2
       rooks:
-        specifier: ^9.8.0
+        specifier: ^9.9.0
         version: 9.9.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       swr:
         specifier: ^2.4.2
