@@ -84,7 +84,7 @@
     "lint-staged": "^16.4.0",
     "postcss": "^8.5.34",
     "prettier": "^3.10.1",
-    "proxy-agent": "^8.0.2",
+    "proxy-agent": "^8.0.3",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "stylelint": "^17.12.0",
