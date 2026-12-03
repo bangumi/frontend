@@ -32,7 +32,7 @@
     "react-router-dom": "^7.16.0",
     "reset-css": "^5.0.2",
     "rooks": "^9.9.0",
-    "swr": "^2.4.2"
+    "swr": "^2.5.1"
   },
   "devDependencies": {
     "@bangumi/client": "workspace:0.0.0",

@@ -387,7 +387,7 @@ importers:
         specifier: ^9.9.0
         version: 9.9.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       swr:
-        specifier: ^2.4.2
+        specifier: ^2.5.1
         version: 2.5.1(react@19.3.1)
     devDependencies:
       '@bangumi/client':
