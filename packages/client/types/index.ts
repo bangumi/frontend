@@ -1143,6 +1143,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/p1/notify/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 通知事件流 (SSE)
+     * @description 这是一个 SSE (Server-Sent Events) 流，不是普通的 JSON 响应。
+     *
+     *     客户端需要使用 EventSource 或类似的 SSE 客户端来订阅此接口。
+     *
+     *     连接建立后会立即发送一次当前的未读数，之后只在未读数变化时发送 `notify` 事件。
+     */
+    get: operations['getNotifyEvents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/p1/passkey/login/options': {
     parameters: {
       query?: never;
@@ -8865,6 +8889,47 @@ export interface operations {
       };
     };
   };
+  getNotifyEvents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SSE 事件数据，事件名为 notify */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @description 未读通知数 */
+            count: number;
+          };
+        };
+      };
+      /** @description default error response type */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description 意料之外的服务器错误 */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   passkeyLoginOptions: {
     parameters: {
       query?: never;
@@ -11387,6 +11452,9 @@ export interface operations {
         limit?: number;
         /** @description max timeline id to fetch from */
         until?: number;
+        cat?: components['schemas']['TimelineCat'];
+        /** @description 时间线子类型（需配合 cat 使用）。cat=1 时：0=神秘的行动 1=注册 2=添加好友 3=加入小组 4=创建小组 5=加入乐园；cat=5 时：0=更新签名 1=吐槽 2=修改昵称 */
+        type?: number;
       };
       header?: never;
       path?: never;
@@ -12212,6 +12280,9 @@ export interface operations {
         limit?: number;
         /** @description max timeline id to fetch from */
         until?: number;
+        cat?: components['schemas']['TimelineCat'];
+        /** @description 时间线子类型（需配合 cat 使用）。cat=1 时：0=神秘的行动 1=注册 2=添加好友 3=加入小组 4=创建小组 5=加入乐园；cat=5 时：0=更新签名 1=吐槽 2=修改昵称 */
+        type?: number;
       };
       header?: never;
       path: {
