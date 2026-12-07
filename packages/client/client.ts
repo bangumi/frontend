@@ -3984,6 +3984,30 @@ export function clearNotice(
   );
 }
 /**
+ * 通知事件流 (SSE)
+ */
+export function getNotifyEvents(opts?: Oazapfts.RequestOpts) {
+  return oazapfts.fetchJson<
+    | {
+        status: 200;
+        data: {
+          /** 未读通知数 */
+          count: number;
+        };
+      }
+    | {
+        status: 403;
+        data: ErrorResponse;
+      }
+    | {
+        status: 500;
+        data: ErrorResponse;
+      }
+  >('/p1/notify/events', {
+    ...opts,
+  });
+}
+/**
  * 获取 Passkey 登录选项
  */
 export function passkeyLoginOptions(
@@ -5925,10 +5949,14 @@ export function getTimeline(
     mode,
     limit,
     until,
+    cat,
+    $type,
   }: {
     mode?: FilterMode;
     limit?: number;
     until?: number;
+    cat?: TimelineCat;
+    $type?: number;
   } = {},
   opts?: Oazapfts.RequestOpts,
 ) {
@@ -5947,6 +5975,8 @@ export function getTimeline(
         mode,
         limit,
         until,
+        cat,
+        type: $type,
       }),
     )}`,
     {
@@ -6624,9 +6654,13 @@ export function getUserTimeline(
   {
     limit,
     until,
+    cat,
+    $type,
   }: {
     limit?: number;
     until?: number;
+    cat?: TimelineCat;
+    $type?: number;
   } = {},
   opts?: Oazapfts.RequestOpts,
 ) {
@@ -6644,6 +6678,8 @@ export function getUserTimeline(
       QS.explode({
         limit,
         until,
+        cat,
+        type: $type,
       }),
     )}`,
     {
