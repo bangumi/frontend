@@ -24,7 +24,7 @@ importers:
         specifier: ^27.0.0
         version: 27.0.0
       '@pandacss/dev':
-        specifier: ^1.12.2
+        specifier: ^1.12.3
         version: 1.12.3(@typescript/typescript6@6.0.2)(jsdom@28.1.0(supports-color@10.2.2))
       '@testing-library/jest-dom':
         specifier: ^6.9.1
