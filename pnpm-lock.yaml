@@ -123,7 +123,7 @@ importers:
         specifier: ^7.2.0
         version: 7.5.0(stylelint@17.16.0(@typescript/typescript6@6.0.2)(supports-color@10.2.2))
       timezone-mock:
-        specifier: ^1.4.2
+        specifier: ^1.4.3
         version: 1.4.3
       tsx:
         specifier: ^4.22.4
