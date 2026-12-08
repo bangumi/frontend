@@ -91,7 +91,7 @@
     "stylelint-config-css-modules": "^4.6.0",
     "stylelint-config-standard": "^40.0.0",
     "stylelint-scss": "^7.2.0",
-    "timezone-mock": "^1.4.2",
+    "timezone-mock": "^1.4.3",
     "tsx": "^4.22.4",
     "typescript": "npm:@typescript/typescript6@^6.0.0",
     "typescript-eslint": "^8.60.1",
