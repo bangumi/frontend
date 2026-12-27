@@ -48,7 +48,7 @@ pnpm dev
 pnpm dev --mode production
 ```
 
-参照[代码风格指印](./docs/code-style.md)
+参照[代码风格指引](./docs/code-style.md)
 
 - 提交前确认所有的测试、lint 通过
 
