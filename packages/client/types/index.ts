@@ -4968,7 +4968,7 @@ export interface operations {
           'application/json': components['schemas']['SlimUser'];
         };
       };
-      /** @description request validation error */
+      /** @description 请求参数错误或验证码未通过 */
       400: {
         headers: {
           [name: string]: unknown;
@@ -4977,7 +4977,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description 验证码错误/账号密码不匹配 */
+      /** @description 账号密码不匹配 */
       401: {
         headers: {
           [name: string]: unknown;

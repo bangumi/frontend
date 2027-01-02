@@ -5097,17 +5097,7 @@
             }
           },
           "400": {
-            "description": "request validation error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "验证码错误/账号密码不匹配",
+            "description": "请求参数错误或验证码未通过",
             "content": {
               "application/json": {
                 "schema": {
@@ -5117,11 +5107,23 @@
                   "CAPTCHA_ERROR": {
                     "value": {
                       "code": "CAPTCHA_ERROR",
-                      "error": "Unauthorized",
+                      "error": "Bad Request",
                       "message": "wrong captcha",
-                      "statusCode": 401
+                      "statusCode": 400
                     }
-                  },
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "账号密码不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
                   "EMAIL_PASSWORD_ERROR": {
                     "value": {
                       "code": "EMAIL_PASSWORD_ERROR",
